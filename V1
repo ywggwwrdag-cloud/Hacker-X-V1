@@ -1,0 +1,985 @@
+
+--========================================================
+-- HACKER X-V1 | ELITE V1.0
+-- Roblox Studio | StarterPlayerScripts | LocalScript
+--========================================================
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+--========================================================
+-- CONFIGURATION
+--========================================================
+
+local Config = {
+    WalkSpeed = 16,
+    JumpPower = 50,
+    CameraFOV = 70,
+    FullBright = false,
+    Highlights = false,
+    Nameplates = false,
+    Crosshair = false,
+    FOVCircle = false,
+}
+
+local Theme = {
+    Background = Color3.fromRGB(12, 12, 18),
+    Panel = Color3.fromRGB(20, 19, 29),
+    Secondary = Color3.fromRGB(30, 26, 42),
+    Accent = Color3.fromRGB(170, 65, 255),
+    Text = Color3.fromRGB(240, 235, 250),
+    Muted = Color3.fromRGB(145, 135, 160),
+    Green = Color3.fromRGB(80, 220, 150),
+    Red = Color3.fromRGB(255, 90, 110),
+}
+
+local Connections = {}
+local Highlights = {}
+local Nameplates = {}
+
+local function Connect(signal, callback)
+    local connection = signal:Connect(callback)
+    table.insert(Connections, connection)
+    return connection
+end
+
+local function Tween(object, properties, duration)
+    local info = TweenInfo.new(
+        duration or 0.2,
+        Enum.EasingStyle.Quart,
+        Enum.EasingDirection.Out
+    )
+
+    local tween = TweenService:Create(object, info, properties)
+    tween:Play()
+    return tween
+end
+
+local function Corner(object, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 8)
+    c.Parent = object
+    return c
+end
+
+local function Outline(object, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color or Theme.Accent
+    s.Thickness = thickness or 1
+    s.Parent = object
+    return s
+end
+
+--========================================================
+-- GUI ROOT
+--========================================================
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "HackerXElite"
+GUI.ResetOnSpawn = false
+GUI.IgnoreGuiInset = true
+GUI.DisplayOrder = 20
+GUI.Parent = Player:WaitForChild("PlayerGui")
+
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromScale(0.88, 0.82)
+Main.Position = UDim2.fromScale(0.5, 0.5)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.BackgroundColor3 = Theme.Background
+Main.BorderSizePixel = 0
+Main.Parent = GUI
+Corner(Main, 12)
+Outline(Main, Theme.Accent, 1.5)
+
+local SizeLimit = Instance.new("UISizeConstraint")
+SizeLimit.MinSize = Vector2.new(310, 320)
+SizeLimit.MaxSize = Vector2.new(850, 650)
+SizeLimit.Parent = Main
+
+--========================================================
+-- HEADER
+--========================================================
+
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 55)
+Header.BackgroundColor3 = Theme.Panel
+Header.BorderSizePixel = 0
+Header.Parent = Main
+Corner(Header, 12)
+
+local HeaderTitle = Instance.new("TextLabel")
+HeaderTitle.Position = UDim2.fromOffset(17, 5)
+HeaderTitle.Size = UDim2.new(0.7, 0, 0, 26)
+HeaderTitle.BackgroundTransparency = 1
+HeaderTitle.Text = "HACKER X-V1"
+HeaderTitle.TextColor3 = Theme.Text
+HeaderTitle.Font = Enum.Font.GothamBold
+HeaderTitle.TextSize = 19
+HeaderTitle.TextXAlignment = Enum.TextXAlignment.Left
+HeaderTitle.Parent = Header
+
+local HeaderSub = Instance.new("TextLabel")
+HeaderSub.Position = UDim2.fromOffset(18, 30)
+HeaderSub.Size = UDim2.new(0.7, 0, 0, 17)
+HeaderSub.BackgroundTransparency = 1
+HeaderSub.Text = "ELITE SYSTEM  /  V1.0"
+HeaderSub.TextColor3 = Theme.Accent
+HeaderSub.Font = Enum.Font.GothamMedium
+HeaderSub.TextSize = 10
+HeaderSub.TextXAlignment = Enum.TextXAlignment.Left
+HeaderSub.Parent = Header
+
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(35, 32)
+Close.Position = UDim2.new(1, -45, 0, 11)
+Close.BackgroundColor3 = Theme.Secondary
+Close.Text = "×"
+Close.TextColor3 = Theme.Red
+Close.TextSize = 25
+Close.Font = Enum.Font.GothamBold
+Close.Parent = Header
+Corner(Close, 8)
+
+--========================================================
+-- SIDEBAR
+--========================================================
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Position = UDim2.fromOffset(9, 64)
+Sidebar.Size = UDim2.new(0, 135, 1, -74)
+Sidebar.BackgroundColor3 = Theme.Panel
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+Corner(Sidebar, 9)
+
+local SidebarPadding = Instance.new("UIPadding")
+SidebarPadding.PaddingTop = UDim.new(0, 10)
+SidebarPadding.PaddingLeft = UDim.new(0, 7)
+SidebarPadding.PaddingRight = UDim.new(0, 7)
+SidebarPadding.Parent = Sidebar
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.Padding = UDim.new(0, 6)
+TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabLayout.Parent = Sidebar
+
+--========================================================
+-- CONTENT
+--========================================================
+
+local Content = Instance.new("Frame")
+Content.Position = UDim2.fromOffset(153, 64)
+Content.Size = UDim2.new(1, -162, 1, -74)
+Content.BackgroundColor3 = Theme.Panel
+Content.BorderSizePixel = 0
+Content.Parent = Main
+Corner(Content, 9)
+
+local Pages = {}
+
+local function CreatePage(name)
+    local page = Instance.new("ScrollingFrame")
+    page.Name = name
+    page.Size = UDim2.new(1, -12, 1, -12)
+    page.Position = UDim2.fromOffset(6, 6)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 3
+    page.ScrollBarImageColor3 = Theme.Accent
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.Visible = false
+    page.Parent = Content
+
+    local padding = Instance.new("UIPadding")
+    padding.PaddingTop = UDim.new(0, 5)
+    padding.PaddingBottom = UDim.new(0, 12)
+    padding.PaddingLeft = UDim.new(0, 5)
+    padding.PaddingRight = UDim.new(0, 5)
+    padding.Parent = page
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 8)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = page
+
+    Pages[name] = page
+    return page
+end
+
+--========================================================
+-- UI COMPONENTS
+--========================================================
+
+local function Section(page, title)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -5, 0, 29)
+    label.BackgroundTransparency = 1
+    label.Text = "  " .. string.upper(title)
+    label.TextColor3 = Theme.Accent
+    label.TextSize = 12
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = page
+    return label
+end
+
+local function Info(page, title, value)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -5, 0, 39)
+    row.BackgroundColor3 = Theme.Secondary
+    row.BorderSizePixel = 0
+    row.Parent = page
+    Corner(row, 7)
+
+    local left = Instance.new("TextLabel")
+    left.Position = UDim2.fromOffset(10, 0)
+    left.Size = UDim2.new(0.55, 0, 1, 0)
+    left.BackgroundTransparency = 1
+    left.Text = title
+    left.TextColor3 = Theme.Text
+    left.TextSize = 12
+    left.Font = Enum.Font.Gotham
+    left.TextXAlignment = Enum.TextXAlignment.Left
+    left.Parent = row
+
+    local right = Instance.new("TextLabel")
+    right.Position = UDim2.new(0.55, 0, 0, 0)
+    right.Size = UDim2.new(0.4, -8, 1, 0)
+    right.BackgroundTransparency = 1
+    right.Text = tostring(value)
+    right.TextColor3 = Theme.Green
+    right.TextSize = 12
+    right.Font = Enum.Font.GothamBold
+    right.TextXAlignment = Enum.TextXAlignment.Right
+    right.Parent = row
+
+    return right
+end
+
+local function Button(page, title, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -5, 0, 40)
+    button.BackgroundColor3 = Theme.Secondary
+    button.Text = title
+    button.TextColor3 = Theme.Text
+    button.TextSize = 12
+    button.Font = Enum.Font.GothamSemibold
+    button.AutoButtonColor = false
+    button.Parent = page
+    Corner(button, 7)
+
+    Connect(button.MouseEnter, function()
+        Tween(button, {BackgroundColor3 = Theme.Accent}, 0.15)
+    end)
+
+    Connect(button.MouseLeave, function()
+        Tween(button, {BackgroundColor3 = Theme.Secondary}, 0.15)
+    end)
+
+    Connect(button.Activated, function()
+        local success, err = pcall(callback)
+        if not success then
+            warn("[HACKER X-V1] " .. tostring(err))
+        end
+    end)
+
+    return button
+end
+
+local function Toggle(page, title, default, callback)
+    local state = default or false
+
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -5, 0, 43)
+    row.BackgroundColor3 = Theme.Secondary
+    row.BorderSizePixel = 0
+    row.Parent = page
+    Corner(row, 7)
+
+    local label = Instance.new("TextLabel")
+    label.Position = UDim2.fromOffset(11, 0)
+    label.Size = UDim2.new(0.65, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = title
+    label.TextColor3 = Theme.Text
+    label.TextSize = 12
+    label.Font = Enum.Font.Gotham
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = row
+
+    local switch = Instance.new("TextButton")
+    switch.Size = UDim2.fromOffset(48, 24)
+    switch.Position = UDim2.new(1, -60, 0.5, -12)
+    switch.Text = ""
+    switch.BackgroundColor3 = state and Theme.Accent or Theme.Background
+    switch.Parent = row
+    Corner(switch, 12)
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.fromOffset(18, 18)
+    dot.Position = state and UDim2.new(1, -21, 0.5, -9)
+        or UDim2.fromOffset(3, 3)
+    dot.BackgroundColor3 = Color3.new(1, 1, 1)
+    dot.Parent = switch
+    Corner(dot, 10)
+
+    local function SetState(value)
+        state = value
+        Tween(switch, {
+            BackgroundColor3 = state and Theme.Accent or Theme.Background
+        }, 0.15)
+        Tween(dot, {
+            Position = state and UDim2.new(1, -21, 0.5, -9)
+                or UDim2.fromOffset(3, 3)
+        }, 0.15)
+
+        local success, err = pcall(callback, state)
+        if not success then
+            warn("[HACKER X-V1] " .. tostring(err))
+        end
+    end
+
+    Connect(switch.Activated, function()
+        SetState(not state)
+    end)
+
+    return {
+        Set = SetState,
+        Get = function() return state end
+    }
+end
+
+local function Slider(page, title, min, max, initial, callback)
+    local value = initial
+
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -5, 0, 65)
+    row.BackgroundColor3 = Theme.Secondary
+    row.Parent = page
+    Corner(row, 7)
+
+    local label = Instance.new("TextLabel")
+    label.Position = UDim2.fromOffset(10, 4)
+    label.Size = UDim2.new(0.75, 0, 0, 24)
+    label.BackgroundTransparency = 1
+    label.Text = title
+    label.TextColor3 = Theme.Text
+    label.TextSize = 12
+    label.Font = Enum.Font.Gotham
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = row
+
+    local number = Instance.new("TextLabel")
+    number.Position = UDim2.new(0.75, 0, 0, 4)
+    number.Size = UDim2.new(0.2, 0, 0, 24)
+    number.BackgroundTransparency = 1
+    number.Text = tostring(value)
+    number.TextColor3 = Theme.Accent
+    number.TextSize = 12
+    number.Font = Enum.Font.GothamBold
+    number.Parent = row
+
+    local track = Instance.new("TextButton")
+    track.Position = UDim2.fromOffset(10, 39)
+    track.Size = UDim2.new(1, -20, 0, 8)
+    track.Text = ""
+    track.BackgroundColor3 = Theme.Background
+    track.Parent = row
+    Corner(track, 5)
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.fromScale((value - min) / (max - min), 1)
+    fill.BackgroundColor3 = Theme.Accent
+    fill.Parent = track
+    Corner(fill, 5)
+
+    local dragging = false
+
+    local function Update(input)
+        local percent = math.clamp(
+            (input.Position.X - track.AbsolutePosition.X)
+                / track.AbsoluteSize.X,
+            0, 1
+        )
+
+        value = math.floor(min + (max - min) * percent)
+        number.Text = tostring(value)
+        fill.Size = UDim2.fromScale(percent, 1)
+        callback(value)
+    end
+
+    Connect(track.InputBegan, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            Update(input)
+        end
+    end)
+
+    Connect(UIS.InputChanged, function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+            Update(input)
+        end
+    end)
+
+    Connect(UIS.InputEnded, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    return {
+        Set = function(v)
+            value = math.clamp(v, min, max)
+            number.Text = tostring(value)
+            fill.Size = UDim2.fromScale(
+                (value - min) / (max - min), 1
+            )
+            callback(value)
+        end,
+        Get = function() return value end
+    }
+end
+
+--========================================================
+-- CHARACTER FUNCTIONS
+--========================================================
+
+local function GetHumanoid()
+    local character = Player.Character
+    return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function ApplyMovement()
+    local humanoid = GetHumanoid()
+    if humanoid then
+        humanoid.WalkSpeed = Config.WalkSpeed
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = Config.JumpPower
+    end
+end
+
+local function ClearVisuals()
+    for player, object in pairs(Highlights) do
+        if object then object:Destroy() end
+        Highlights[player] = nil
+    end
+
+    for player, object in pairs(Nameplates) do
+        if object then object:Destroy() end
+        Nameplates[player] = nil
+    end
+end
+
+local function UpdatePlayerVisuals(target)
+    if target == Player then return end
+
+    local character = target.Character
+    if not character then return end
+
+    if Config.Highlights then
+        if not Highlights[target] then
+            local h = Instance.new("Highlight")
+            h.Name = "HX_DebugHighlight"
+            h.FillColor = Theme.Accent
+            h.OutlineColor = Color3.new(1, 1, 1)
+            h.FillTransparency = 0.65
+            h.OutlineTransparency = 0.15
+            h.DepthMode = Enum.HighlightDepthMode.Occluded
+            h.Parent = character
+            Highlights[target] = h
+        end
+    elseif Highlights[target] then
+        Highlights[target]:Destroy()
+        Highlights[target] = nil
+    end
+
+    if Config.Nameplates then
+        if not Nameplates[target] then
+            local head = character:FindFirstChild("Head")
+            if head then
+                local gui = Instance.new("BillboardGui")
+                gui.Name = "HX_DebugName"
+                gui.Size = UDim2.fromOffset(140, 28)
+                gui.StudsOffset = Vector3.new(0, 2.5, 0)
+                gui.AlwaysOnTop = false
+                gui.Adornee = head
+                gui.Parent = character
+
+                local text = Instance.new("TextLabel")
+                text.Size = UDim2.fromScale(1, 1)
+                text.BackgroundTransparency = 1
+                text.Text = target.DisplayName
+                text.TextColor3 = Color3.new(1, 1, 1)
+                text.TextStrokeTransparency = 0.3
+                text.Font = Enum.Font.GothamBold
+                text.TextSize = 12
+                text.Parent = gui
+
+                Nameplates[target] = gui
+            end
+        end
+    elseif Nameplates[target] then
+        Nameplates[target]:Destroy()
+        Nameplates[target] = nil
+    end
+end
+
+local function RefreshVisuals()
+    for _, target in ipairs(Players:GetPlayers()) do
+        UpdatePlayerVisuals(target)
+    end
+end
+
+Connect(Players.PlayerAdded, function(target)
+    Connect(target.CharacterAdded, function()
+        task.wait(0.5)
+        UpdatePlayerVisuals(target)
+    end)
+end)
+
+for _, target in ipairs(Players:GetPlayers()) do
+    Connect(target.CharacterAdded, function()
+        task.wait(0.5)
+        UpdatePlayerVisuals(target)
+    end)
+end
+
+Connect(Players.PlayerRemoving, function(target)
+    if Highlights[target] then
+        Highlights[target]:Destroy()
+        Highlights[target] = nil
+    end
+    if Nameplates[target] then
+        Nameplates[target]:Destroy()
+        Nameplates[target] = nil
+    end
+end)
+
+--========================================================
+-- CAMERA OVERLAYS
+--========================================================
+
+local Circle = Instance.new("Frame")
+Circle.Name = "CameraFOVCircle"
+Circle.Size = UDim2.fromOffset(180, 180)
+Circle.AnchorPoint = Vector2.new(0.5, 0.5)
+Circle.Position = UDim2.fromScale(0.5, 0.5)
+Circle.BackgroundTransparency = 1
+Circle.Visible = false
+Circle.Parent = GUI
+Corner(Circle, 100)
+Outline(Circle, Theme.Accent, 2)
+
+local Crosshair = Instance.new("Frame")
+Crosshair.Name = "CameraCrosshair"
+Crosshair.Size = UDim2.fromOffset(6, 6)
+Crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+Crosshair.Position = UDim2.fromScale(0.5, 0.5)
+Crosshair.BackgroundColor3 = Theme.Accent
+Crosshair.Visible = false
+Crosshair.Parent = GUI
+Corner(Crosshair, 10)
+
+--========================================================
+-- PAGES
+--========================================================
+
+local MainPage = CreatePage("Main")
+local AimPage = CreatePage("Aimbot")
+local ESPPage = CreatePage("ESP")
+local MovePage = CreatePage("Movement")
+local TeleportPage = CreatePage("Teleport")
+local ExecutorPage = CreatePage("Script Executor")
+local VisualPage = CreatePage("Visuals")
+local SettingsPage = CreatePage("Settings")
+
+-- MAIN
+Section(MainPage, "System dashboard")
+Info(MainPage, "Username", Player.Name)
+Info(MainPage, "Display name", Player.DisplayName)
+Info(MainPage, "User ID", Player.UserId)
+Info(MainPage, "Platform", UIS.TouchEnabled and "Mobile" or "PC")
+Info(MainPage, "Players online", #Players:GetPlayers())
+
+local Status = Info(MainPage, "System status", "ONLINE")
+
+Button(MainPage, "Refresh Dashboard", function()
+    Status.Text = "REFRESHED"
+    task.delay(2, function()
+        if Status.Parent then
+            Status.Text = "ONLINE"
+        end
+    end)
+end)
+
+Section(MainPage, "Information")
+Info(MainPage, "Project", "HACKER X-V1")
+Info(MainPage, "Build", "ELITE 1.0")
+
+-- AIMBOT / CAMERA TOOLS
+Section(AimPage, "Camera development tools")
+
+Toggle(AimPage, "FOV Circle", false, function(state)
+    Config.FOVCircle = state
+    Circle.Visible = state
+end)
+
+Toggle(AimPage, "Center Crosshair", false, function(state)
+    Config.Crosshair = state
+    Crosshair.Visible = state
+end)
+
+Slider(AimPage, "Camera FOV", 50, 110, 70, function(value)
+    Config.CameraFOV = value
+    Camera.FieldOfView = value
+end)
+
+Info(AimPage, "Mode", "Camera testing")
+Info(AimPage, "Targeting", "Not included")
+
+-- ESP / OWN GAME DEBUG VISUALS
+Section(ESPPage, "Game visual debugging")
+
+Toggle(ESPPage, "Player Highlight", false, function(state)
+    Config.Highlights = state
+    RefreshVisuals()
+end)
+
+Toggle(ESPPage, "Player Nameplates", false, function(state)
+    Config.Nameplates = state
+    RefreshVisuals()
+end)
+
+Button(ESPPage, "Refresh Player Visuals", function()
+    RefreshVisuals()
+end)
+
+Info(ESPPage, "Highlight mode", "Occluded")
+Info(ESPPage, "Purpose", "Game debugging")
+
+-- MOVEMENT
+Section(MovePage, "Character movement")
+
+Slider(MovePage, "WalkSpeed", 0, 32, 16, function(value)
+    Config.WalkSpeed = value
+    ApplyMovement()
+end)
+
+Slider(MovePage, "JumpPower", 0, 100, 50, function(value)
+    Config.JumpPower = value
+    ApplyMovement()
+end)
+
+Button(MovePage, "Reset Movement", function()
+    Config.WalkSpeed = 16
+    Config.JumpPower = 50
+    ApplyMovement()
+end)
+
+-- TELEPORT
+Section(TeleportPage, "Game locations")
+
+Button(TeleportPage, "Teleport to Spawn", function()
+    local character = Player.Character
+    if not character then return end
+
+    local spawn = workspace:FindFirstChildWhichIsA(
+        "SpawnLocation", true
+    )
+
+    if spawn then
+        character:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
+    else
+        warn("[HACKER X-V1] No SpawnLocation found.")
+    end
+end)
+
+Button(TeleportPage, "Teleport to Origin", function()
+    local character = Player.Character
+    if character then
+        character:PivotTo(CFrame.new(0, 10, 0))
+    end
+end)
+
+Info(TeleportPage, "Teleport mode", "Own game")
+Info(TeleportPage, "Server validation", "Required")
+
+-- SCRIPT EXECUTOR
+Section(ExecutorPage, "Development tools")
+
+Info(ExecutorPage, "Execution", "Studio only")
+Info(ExecutorPage, "Runtime", "Roblox Luau")
+
+Button(ExecutorPage, "Open Developer Console", function()
+    warn("[HACKER X-V1] Open the Roblox Developer Console with F9.")
+end)
+
+Button(ExecutorPage, "Print Test Message", function()
+    print("HACKER X-V1 - Luau test successful")
+end)
+
+Button(ExecutorPage, "Print Player Information", function()
+    print("Player:", Player.Name)
+    print("UserId:", Player.UserId)
+    print("WalkSpeed:", Config.WalkSpeed)
+end)
+
+-- VISUALS
+Section(VisualPage, "Environment customization")
+
+Toggle(VisualPage, "Full Bright", false, function(state)
+    Config.FullBright = state
+
+    if state then
+        Lighting.Brightness = 3
+        Lighting.GlobalShadows = false
+    else
+        Lighting.Brightness = 2
+        Lighting.GlobalShadows = true
+    end
+end)
+
+Slider(VisualPage, "Environment Brightness", 0, 5, 2, function(value)
+    Lighting.Brightness = value
+end)
+
+Slider(VisualPage, "Time of Day", 0, 24, 14, function(value)
+    Lighting.ClockTime = value
+end)
+
+Slider(VisualPage, "Camera FOV", 50, 110, 70, function(value)
+    Config.CameraFOV = value
+    Camera.FieldOfView = value
+end)
+
+Button(VisualPage, "Reset Lighting", function()
+    Lighting.Brightness = 2
+    Lighting.ClockTime = 14
+    Lighting.GlobalShadows = true
+    Config.FullBright = false
+end)
+
+-- SETTINGS
+Section(SettingsPage, "System settings")
+
+Info(SettingsPage, "Version", "ELITE V1.0")
+Info(SettingsPage, "Interface", "HACKER X-V1")
+
+Button(SettingsPage, "Reset Camera", function()
+    Config.CameraFOV = 70
+    Camera.FieldOfView = 70
+    Circle.Visible = false
+    Crosshair.Visible = false
+    Config.FOVCircle = false
+    Config.Crosshair = false
+end)
+
+Button(SettingsPage, "Disable Player Visuals", function()
+    Config.Highlights = false
+    Config.Nameplates = false
+    ClearVisuals()
+end)
+
+Button(SettingsPage, "Reset All Settings", function()
+    Config.WalkSpeed = 16
+    Config.JumpPower = 50
+    Config.CameraFOV = 70
+    Config.FullBright = false
+    Config.Highlights = false
+    Config.Nameplates = false
+    Config.FOVCircle = false
+    Config.Crosshair = false
+
+    ApplyMovement()
+    Camera.FieldOfView = 70
+    Lighting.Brightness = 2
+    Lighting.ClockTime = 14
+    Lighting.GlobalShadows = true
+
+    Circle.Visible = false
+    Crosshair.Visible = false
+    ClearVisuals()
+end)
+
+--========================================================
+-- TAB NAVIGATION
+--========================================================
+
+local TabNames = {
+    "Main",
+    "Aimbot",
+    "ESP",
+    "Movement",
+    "Teleport",
+    "Script Executor",
+    "Visuals",
+    "Settings",
+}
+
+local TabButtons = {}
+
+local function OpenTab(name)
+    for pageName, page in pairs(Pages) do
+        page.Visible = pageName == name
+    end
+
+    for tabName, button in pairs(TabButtons) do
+        Tween(button, {
+            BackgroundColor3 = tabName == name
+                and Theme.Accent or Theme.Secondary
+        }, 0.15)
+    end
+
+    HeaderSub.Text = "ELITE SYSTEM  /  " .. string.upper(name)
+end
+
+for index, name in ipairs(TabNames) do
+    local button = Instance.new("TextButton")
+    button.Name = name .. "Tab"
+    button.Size = UDim2.new(1, 0, 0, 37)
+    button.BackgroundColor3 = Theme.Secondary
+    button.Text = name
+    button.TextColor3 = Theme.Text
+    button.TextSize = 11
+    button.Font = Enum.Font.GothamSemibold
+    button.LayoutOrder = index
+    button.AutoButtonColor = false
+    button.Parent = Sidebar
+
+    Corner(button, 7)
+    TabButtons[name] = button
+
+    Connect(button.Activated, function()
+        OpenTab(name)
+    end)
+end
+
+--========================================================
+-- CLOSE AND REOPEN
+--========================================================
+
+local Reopen = Instance.new("TextButton")
+Reopen.Name = "Reopen"
+Reopen.Size = UDim2.fromOffset(125, 40)
+Reopen.Position = UDim2.new(0, 15, 0.5, 0)
+Reopen.BackgroundColor3 = Theme.Panel
+Reopen.Text = "HACKER X-V1"
+Reopen.TextColor3 = Theme.Accent
+Reopen.TextSize = 12
+Reopen.Font = Enum.Font.GothamBold
+Reopen.Visible = false
+Reopen.Parent = GUI
+Corner(Reopen, 8)
+Outline(Reopen, Theme.Accent)
+
+Connect(Close.Activated, function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+Connect(Reopen.Activated, function()
+    Main.Visible = true
+    Reopen.Visible = false
+end)
+
+--========================================================
+-- DRAGGING: MOUSE + TOUCH
+--========================================================
+
+local dragging = false
+local dragStart
+local startPosition
+
+Connect(Header.InputBegan, function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
+    end
+end)
+
+Connect(UIS.InputChanged, function(input)
+    if not dragging then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        local delta = input.Position - dragStart
+
+        Main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+Connect(UIS.InputEnded, function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+--========================================================
+-- KEYBOARD SUPPORT
+-- RightShift = Show / Hide
+--========================================================
+
+Connect(UIS.InputBegan, function(input, processed)
+    if processed then return end
+
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        Main.Visible = not Main.Visible
+        Reopen.Visible = not Main.Visible
+    end
+end)
+
+--========================================================
+-- RESPAWN HANDLING
+--========================================================
+
+Connect(Player.CharacterAdded, function()
+    task.wait(0.5)
+    ApplyMovement()
+    RefreshVisuals()
+end)
+
+--========================================================
+-- CLEANUP
+--========================================================
+
+local function Cleanup()
+    for _, connection in ipairs(Connections) do
+        if connection.Connected then
+            connection:Disconnect()
+        end
+    end
+
+    ClearVisuals()
+    GUI:Destroy()
+end
+
+-- Initial startup
+OpenTab("Main")
+print("================================")
+print(" HACKER X-V1 ELITE V1.0")
+print(" Successfully initialized")
+print("================================")
